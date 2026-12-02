@@ -240,7 +240,7 @@
           const def = MOV_DEF[b];
           pol.parties.push({ id: pol.parties.length, name: def.party, short: def.ps, ideo: n ? sum / n : 0, group: b, populist: 0, founded: Y, seats: 0, votes: 0, elections: 0 });
           S.events.add({ cat: 'politica', title: `${def.art === 'a' ? 'A' : 'O'} ${def.name} se transforma em partido: ${def.party}`,
-            text: `Com ${m.members.toLocaleString('pt-BR')} membros (${(100 * m.members / adults).toFixed(1)}% dos adultos), o movimento lança candidaturas próprias.`,
+            text: `Com ${m.members.toLocaleString('pt-BR')} membros (${(100 * m.members / adults).toFixed(1).replace('.', ',')}% dos adultos), o movimento lança candidaturas próprias.`,
             evidence: [['Membros do movimento', m.members], ['Limiar para partido', '5% dos adultos']], rule: 'Um movimento vira partido quando ultrapassa 5% dos adultos em ano eleitoral.', people: m.founder >= 0 ? [m.founder] : [] });
         }
       }

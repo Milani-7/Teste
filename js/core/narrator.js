@@ -238,7 +238,7 @@
       // 8. fé
       const rl = [L('DADO', `Pessoas com alguma religião: ${pc(b.religiousShare)} dos adultos (eram ${pc(a.religiousShare)}). Religiosidade média: ${nf(b.religiosity)}.`)];
       const newR = S.religions.filter((r) => r.founded !== undefined && r.founded !== null);
-      for (const r of newR) { const k = S.religions.indexOf(r); rl.push(L('DADO', `${r.name} (fundado(a) no ano ${r.founded}) reúne ${pc(b.religionShares[k] || 0)} dos adultos. Doutrina: "${r.doctrine}".`)); }
+      for (const r of newR) { const k = S.religions.indexOf(r); rl.push(L('DADO', `${r.name}, surgida no ano ${r.founded}, reúne ${pc(b.religionShares[k] || 0)} dos adultos. Doutrina: "${r.doctrine}".`)); }
       if (!isNaN(ct.relig.hiAnx) && !isNaN(ct.relig.loAnx)) {
         rl.push(L('DADO', `Ansiedade média entre os muito religiosos: ${nf(ct.relig.hiAnx)}; entre os pouco ou nada religiosos: ${nf(ct.relig.loAnx)}. O neuroticismo médio dos dois grupos é ${nf(ct.relig.hiNeuro, 0)} e ${nf(ct.relig.loNeuro, 0)}.`));
         rl.push(L('INTERPRETAÇÃO', `Essa diferença é uma associação. No modelo, o efeito da fé sobre a ansiedade varia de pessoa para pessoa (para umas acalma, para outras agrava) e seu valor médio é um parâmetro (${nf(S.params.religAnxietyMean, 2)}). Além disso, quem busca a religião não é uma amostra aleatória da população.`));

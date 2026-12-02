@@ -1,3 +1,4 @@
 node_modules/
 *.ptsim
 .DS_Store
+tools/film/film.timed.json

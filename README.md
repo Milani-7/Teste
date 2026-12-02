@@ -72,3 +72,21 @@ No navegador (Chromium), 100.000 habitantes avançam 100 anos em cerca de 25 seg
 - A narração separa **dados medidos**, **eventos gerados por regras**, **interpretações** e **hipóteses não testáveis**, e descreve associações como associações.
 - As regras de comportamento são hipóteses do modelo e estão todas na aba Metodologia. Os parâmetros principais, como a influência da data nas decisões, a discriminação e o efeito médio da fé na ansiedade, podem ser alterados ao criar uma civilização. O efeito médio da fé começa em zero, ou seja, o modelo não supõe que pessoas religiosas sejam mais calmas.
 - O **grupo-controle** usa as mesmas regras e as mesmas sementes, mas ninguém recebe a data. A diferença entre tratamento e controle é o efeito da revelação *dentro deste modelo*, e não uma previsão sobre o mundo real.
+
+## Filme documentário (vídeo narrado)
+
+Além do documentário interativo dentro da aplicação, o repositório gera um **vídeo MP4 narrado** com os 100 anos de uma civilização. Todos os números do vídeo vêm da simulação, e o fechamento compara a civilização com o grupo-controle.
+
+```bash
+# 1. roteiro a partir de uma simulação real (tratamento + controle + replicação rápida)
+node tools/film/make-script.js peso-do-tempo 100000 100 > film.json
+# 2. narração com voz neural pt-BR (Piper, roda localmente)
+python3 -m venv venv && venv/bin/pip install piper-tts
+#    modelo: huggingface.co/rhasspy/piper-voices — pt/pt_BR/faber/medium (.onnx e .onnx.json)
+venv/bin/python tools/film/tts.py film.json pt_BR-faber-medium.onnx audio/
+cp audio/film.timed.json tools/film/
+# 3. gravação da animação (1280×720) com o servidor local ativo em :8765
+node tools/film/record.js http://localhost:8765/tools/film/film.html rec/
+# 4. mixagem e codificação (ffmpeg): use o vídeo e o deslocamento indicados em rec/record.json
+tools/film/make-video.sh rec/<arquivo>.webm <deslocamento> audio/narration.wav <duração> o-peso-do-tempo.mp4
+```

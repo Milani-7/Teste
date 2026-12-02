@@ -115,7 +115,7 @@
       if (o.yMax != null) hi = Math.max(hi, o.yMax);
       const yt = niceTicks(lo, hi, h < 160 ? 3 : 5);
       const x0 = x[0], x1 = x[n - 1] === x0 ? x0 + 1 : x[n - 1];
-      const xs = { map: (v) => m.l + (v - x0) / (x1 - x0) * (w - m.l - m.r), ticks: niceTicks(x0, x1, Math.max(2, Math.floor(w / 80))).ticks.filter((t) => t >= x0 && t <= x1 && Number.isInteger(t)) };
+      const xs = { map: (v) => m.l + (v - x0) / (x1 - x0) * (w - m.l - m.r), ticks: niceTicks(x0, x1, Math.max(2, Math.floor(w / ((o.fontSize || 11) * 7.5)))).ticks.filter((t) => t >= x0 && t <= x1 && Number.isInteger(t)) };
       const ys = { map: (v) => h - m.b - (v - yt.lo) / (yt.hi - yt.lo) * (h - m.t - m.b), ticks: yt.ticks };
       if (o.mark) {
         ctx.fillStyle = css('--mark');
@@ -179,7 +179,7 @@
       const m = { l: 44, r: 12, t: 10, b: 24 };
       const x = o.x, n = x.length;
       const x0 = x[0], x1 = x[n - 1] === x0 ? x0 + 1 : x[n - 1];
-      const xs = { map: (v) => m.l + (v - x0) / (x1 - x0) * (w - m.l - m.r), ticks: niceTicks(x0, x1, Math.max(2, Math.floor(w / 80))).ticks.filter((t) => t >= x0 && t <= x1 && Number.isInteger(t)) };
+      const xs = { map: (v) => m.l + (v - x0) / (x1 - x0) * (w - m.l - m.r), ticks: niceTicks(x0, x1, Math.max(2, Math.floor(w / ((o.fontSize || 11) * 7.5)))).ticks.filter((t) => t >= x0 && t <= x1 && Number.isInteger(t)) };
       const ys = { map: (v) => h - m.b - v * (h - m.t - m.b), ticks: [0, 0.25, 0.5, 0.75, 1] };
       axes(ctx, w, h, m, xs, ys, (v) => 'ano ' + v, fmt.pct(0));
       const base = new Float64Array(n);
