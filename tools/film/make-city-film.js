@@ -69,6 +69,21 @@ if (mode === 'script') {
   const YEARS = base.years;
   // durações das falas a partir da síntese
   cues.forEach((c, si) => c.lines.forEach((l, li) => { l.dur = l.t1 - l.t0; l.wav = path.join(dir, 'audio', `s${String(si).padStart(2, '0')}_l${li}.wav`); }));
+  // o resumo de cada década descreve o último ano da década: a faixa aparece no início,
+  // mas a frase é narrada quando o painel mostra o mesmo ano citado
+  for (const c of cues.slice()) {
+    if (c.overlay && c.overlay.type === 'banner' && c.anchor !== 0 && c.lines.length) {
+      cues.push({ kind: 'title', anchor: Math.min(YEARS, c.anchor + 9), lines: c.lines, overlay: null, focus: null });
+      c.lines = [];
+    }
+  }
+  // comentários da década e personagens vivos ("hoje, aos X anos") descrevem o fim da década
+  for (const c of cues) {
+    if (typeof c.anchor !== 'number') continue;
+    const isTopic = c.overlay && c.overlay.type === 'chart' && !c.lines.some((l) => l.tag === 'EVENTO');
+    if (isTopic) c.anchor = c.anchor === 0 ? 10 : Math.min(YEARS, c.anchor + 5);
+    if (c.focus != null && c.overlay && c.overlay.person && c.overlay.person.status === 0) c.anchor = Math.min(YEARS, Math.ceil(c.anchor / 10) * 10);
+  }
   const GAP = 0.45;
   const segs = [], lines = [], overlays = [], focus = [];
   let t = 0;
@@ -77,7 +92,8 @@ if (mode === 'script') {
     for (const c of cueList) {
       const c0 = u;
       for (const l of c.lines) { lines.push({ t0: +u.toFixed(3), t1: +(u + l.dur).toFixed(3), tag: l.tag, text: l.text, wav: l.wav }); u += l.dur + GAP; }
-      if (c.overlay) overlays.push(Object.assign({ t0: +(c0 - 0.2).toFixed(3), t1: +(c.overlay.type === 'banner' ? Math.min(u, c0 + 4) : u + 0.3).toFixed(3) }, c.overlay));
+      if (c.overlay) overlays.push(Object.assign({ t0: +(c0 - 0.2).toFixed(3), t1: +(c.overlay.type === 'banner' ? c0 + 4 : u + 0.3).toFixed(3) }, c.overlay));
+      if (c.overlay && c.overlay.type === 'banner' && u < c0 + 4) u = c0 + 4;
       if (c.focus != null) focus.push({ t0: c0 - 0.5, t1: u + 0.5, id: c.focus });
       u += 0.5;
     }
