@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>A Avaliação</title>
+<style>
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  #app { position: relative; width: 1280px; height: 720px; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #f4f1e8; }
+  #world { position: absolute; inset: 0; width: 1280px; height: 720px; image-rendering: pixelated; }
+  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .panel { position: absolute; background: rgba(10,14,24,0.82); border: 2px solid rgba(255,255,255,0.12); border-radius: 6px; }
+  #tl { left: 14px; top: 12px; padding: 8px 12px; }
+  #tl .t { font-weight: 800; letter-spacing: 2px; font-size: 15px; }
+  #tl .s { font-size: 12px; color: #b8c0cc; margin-top: 2px; }
+  #tr { right: 14px; top: 12px; width: 300px; padding: 8px 10px; font-size: 12px; }
+  #tr .row { display: grid; grid-template-columns: 12px 1fr auto; gap: 6px; align-items: center; padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.07); }
+  #tr .row i { width: 10px; height: 10px; border-radius: 2px; display: block; }
+  #tr .row .nm { font-weight: 700; }
+  #tr .row .sub { color: #aab2bf; font-size: 11px; }
+  #tr .badge { font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 3px; margin-left: 4px; }
+  #tr .war { background: #e0413a; color: #fff; } #tr .cons { background: #47c05a; color: #08110a; }
+  #tr .extra { margin-top: 6px; color: #d7dde6; font-size: 11.5px; line-height: 1.45; }
+  #led { position: absolute; transform: translate(-50%, -100%); background: #120808; border: 3px solid #3a1414; border-radius: 6px; padding: 6px 10px 4px; box-shadow: 0 0 18px rgba(255,40,40,0.45); text-align: center; }
+  #led canvas { display: block; image-rendering: pixelated; }
+  #led .l { font-size: 9px; letter-spacing: 2px; color: #ff6b5a; margin-top: 3px; font-weight: 700; }
+  #bar { left: 14px; right: 14px; bottom: 12px; height: 54px; display: grid; grid-template-columns: repeat(7, 1fr); align-items: center; padding: 0 8px; }
+  #bar .k { text-align: center; }
+  #bar .k b { display: block; font-size: 18px; }
+  #bar .k span { font-size: 10.5px; color: #aab2bf; text-transform: uppercase; letter-spacing: 1px; }
+  #sub { position: absolute; left: 120px; right: 120px; bottom: 78px; text-align: center; font-size: 23px; line-height: 1.35; text-shadow: 0 2px 4px #000, 0 0 10px #000; }
+  #sub .tag { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 1px; padding: 2px 7px; border-radius: 4px; margin-right: 8px; vertical-align: 4px; text-shadow: none; }
+  .tag.DADO { background: #2f7fd6; } .tag.EVENTO { background: #b86e12; } .tag.INTERPRETAÇÃO { background: #6f5ad6; } .tag.HIPÓTESE { background: #6b7179; }
+  #cap { position: absolute; left: 0; right: 0; top: 108px; text-align: center; font-size: 76px; font-weight: 900; letter-spacing: 2px; color: #ff4a3a; -webkit-text-stroke: 4px #1a0505; paint-order: stroke fill; text-shadow: 0 6px 0 #1a0505; opacity: 0; transform: scale(0.8); transition: opacity 0.25s, transform 0.25s; pointer-events: none; }
+  #cap.on { opacity: 1; transform: scale(1); }
+  #cap.good { color: #47e05a; } #cap.mid { color: #ffd84a; } #cap.white { color: #fff; }
+  .tags .ntag { position: absolute; transform: translate(-50%, -50%); font-size: 12px; font-weight: 800; letter-spacing: 2px; padding: 2px 8px; border-radius: 3px; color: #fff; text-shadow: 0 1px 2px #000; }
+  .ov { position: absolute; opacity: 0; transition: opacity 0.6s; }
+  .ov.on { opacity: 1; }
+  .ov-title { inset: 0; background: rgba(4,6,12,0.78); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ov-title .h { font-size: 84px; font-weight: 900; letter-spacing: 6px; color: #fff; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
+  .ov-title .s { font-size: 20px; letter-spacing: 6px; color: #ff6b5a; margin-top: 10px; text-transform: uppercase; }
+  .ov-box { left: 50%; top: 50%; transform: translate(-50%, -56%); width: 760px; background: rgba(8,12,22,0.94); border: 2px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 18px 22px; }
+  .ov-box h3 { margin: 0 0 12px; font-size: 16px; letter-spacing: 3px; text-transform: uppercase; color: #ffd84a; }
+  .crit { display: grid; grid-template-columns: 110px 1fr 1fr 1fr; gap: 6px 12px; align-items: center; font-size: 13px; }
+  .crit .hd { color: #aab2bf; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+  .barw { height: 14px; background: rgba(255,255,255,0.08); border-radius: 3px; position: relative; }
+  .barw span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
+  .barw em { position: absolute; right: 4px; top: -1px; font-style: normal; font-size: 11px; }
+  .legend { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 22px; font-size: 15px; }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 2px; margin-right: 8px; vertical-align: -2px; }
+  .surv { display: flex; gap: 18px; justify-content: center; align-items: flex-end; height: 160px; margin-top: 8px; }
+  .surv div { width: 150px; text-align: center; font-size: 13px; }
+  .surv div span { display: block; border-radius: 4px 4px 0 0; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="world" width="1280" height="720"></canvas>
+  <div class="tags" id="tags"></div>
+  <div id="led"><canvas id="ledc" width="190" height="34"></canvas><div class="l">PARA A AVALIAÇÃO</div></div>
+  <div class="panel" id="tl"><div class="t">MUNDO EM AVALIAÇÃO</div><div class="s" id="tls">1.000 pessoas · 4 nações</div></div>
+  <div class="panel" id="tr"></div>
+  <div id="ovs"></div>
+  <div id="cap"></div>
+  <div id="sub"></div>
+  <div class="panel mono" id="bar"></div>
+</div>
+<script src="iso.js"></script>
+<script src="film.js"></script>
+</body>
+</html>
