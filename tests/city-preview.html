@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Prévia da cidade</title>
+<style>body{margin:0;background:#000} canvas{display:block}</style></head><body>
+<canvas id="cv" width="1248" height="702"></canvas>
+<script src="../js/core/index.js"></script>
+<script src="../js/core/rng.js"></script>
+<script src="../js/core/data.js"></script>
+<script src="../js/core/lifetable.js"></script>
+<script src="../js/core/population.js"></script>
+<script src="../js/core/logs.js"></script>
+<script src="../js/core/agents.js"></script>
+<script src="../js/core/psychology.js"></script>
+<script src="../js/core/family.js"></script>
+<script src="../js/core/economy.js"></script>
+<script src="../js/core/society.js"></script>
+<script src="../js/core/metrics.js"></script>
+<script src="../js/core/events.js"></script>
+<script src="../js/core/narrator.js"></script>
+<script src="../js/core/simulation.js"></script>
+<script src="../js/core/citytrack.js"></script>
+<script src="../js/city/city.js"></script>
+<script>
+const S = PT.Sim.create({ seed: 'prev', popSize: 20000 });
+const T = new PT.CityTrack(S, {});
+window.frames = [T.frame(S)];
+window.advance = (n) => { for (let k = 0; k < n; k++) { PT.Sim.step(S); frames.push(T.frame(S)); } return S.year; };
+const city = new UI.City(document.getElementById('cv'));
+window.show = (y, phase) => { city.setFrame(frames[y]); city.draw(phase, phase * 40); return frames[y].agents.length; };
+</script></body></html>

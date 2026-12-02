@@ -14,6 +14,7 @@ Clique em **Nova civilização**, escolha a semente, o tamanho da população e 
 | Aba | O que mostra |
 |---|---|
 | Painel | 14 indicadores com tendência e 17 gráficos: população, natalidade/mortalidade, pirâmide etária, distribuição das mortes previstas, PIB, desigualdade, desemprego, previdência, fecundidade, casamentos e divórcios, saúde psicológica, religiões, orientações de vida, revelação pública, poupança e uma comparação por destino |
+| Cidade | A civilização como uma cidade animada em pixel art. Cerca de 200 moradores reais, em famílias inteiras, vivem o dia a dia: trabalho, escola, templo, casamentos, nascimentos, a revelação aos 18 anos e a morte na data prevista. Os prédios refletem os indicadores: casas vazias, torres que crescem com o PIB, desempregados na praça, protestos, novos templos, seguradora fechada, cemitério. Nas laterais ficam os indicadores, os gráficos e as notícias do bairro |
 | Linha do tempo | Eventos históricos com os dados que os dispararam e a regra correspondente |
 | Documentário | Episódios a cada 5 ou 10 anos, com cenas animadas, narração em português (voz do navegador ou legendas) e rótulos DADO / EVENTO / INTERPRETAÇÃO / HIPÓTESE |
 | Indivíduos | Busca por nome, idade, idade de morte, orientação; perfil completo com personalidade, valores, economia, crenças, família e diário de vida |
@@ -44,8 +45,10 @@ js/core/          núcleo da simulação (o mesmo código roda no navegador e no
   events.js       detectores de eventos por limiar
   narrator.js     roteiro do documentário, gerado a partir dos dados
   simulation.js   criação da civilização (ano 0) e passo anual
+  citytrack.js    acompanha ~200 moradores reais para a cidade animada (sem consumir o acaso)
 js/worker.js      Web Worker que executa a simulação
 js/ui/            painel, gráficos em canvas, documentário, persistência, metodologia
+js/city/          cidade em pixel art (renderizador e painel com indicadores)
 tools/build.js    gera o arquivo único dist/o-peso-do-tempo.html
 tests/            testes do núcleo, ponta a ponta (Playwright), replicação e execução em linha de comando
 ```
@@ -75,7 +78,22 @@ No navegador (Chromium), 100.000 habitantes avançam 100 anos em cerca de 25 seg
 
 ## Filme documentário (vídeo narrado)
 
-Além do documentário interativo dentro da aplicação, o repositório gera um **vídeo MP4 narrado** com os 100 anos de uma civilização. Todos os números do vídeo vêm da simulação, e o fechamento compara a civilização com o grupo-controle.
+Além do documentário interativo dentro da aplicação, o repositório gera **vídeos MP4 narrados** com os 100 anos de uma civilização. Todos os números vêm da simulação, e o fechamento compara a civilização com o grupo-controle.
+
+### Filme da cidade (pixel art)
+
+A cidade animada é o próprio palco. Os personagens narrados moram no bairro desde o início, e a câmera os destaca enquanto sua história é contada. O tempo corre rápido nos anos sem narração e desacelera nos anos com acontecimentos.
+
+```bash
+node tools/film/make-city-film.js script peso-do-tempo 100000 100 pasta/      # roteiro + quadros da cidade
+TTS_SCALE=0.88 venv/bin/python tools/film/tts.py pasta/cues.json pt_BR-faber-medium.onnx pasta/audio
+node tools/film/make-city-film.js schedule pasta/                               # agenda + narration.wav
+cp pasta/cityfilm.json tools/film/
+node tools/film/record.js http://localhost:8765/tools/film/cityfilm.html pasta/rec cityfilm.json
+tools/film/make-video.sh pasta/rec/<arquivo>.webm <deslocamento> pasta/narration.wav <duração> o-peso-do-tempo-cidade.mp4
+```
+
+### Filme de gráficos
 
 ```bash
 # 1. roteiro a partir de uma simulação real (tratamento + controle + replicação rápida)

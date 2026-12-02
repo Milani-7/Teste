@@ -95,6 +95,14 @@
 <li>Associações são apresentadas como associações. A correlação entre destinos de casais, por exemplo, é calculada descontando a idade de cada um no casamento, para remover a correlação mecânica criada por casais de idades parecidas.</li>
 </ul>
 
+<h3>A cidade animada</h3>
+<ul>
+<li>Os moradores que aparecem na cidade são <b>pessoas reais da simulação</b>: cerca de 200, em famílias inteiras. Quando alguém morre, se muda ou o bairro fica vazio, novas famílias são sorteadas entre os habitantes. O sorteio usa um gerador próprio e não altera a história.</li>
+<li>Idade, profissão, emprego, orientação de vida (cor da camisa), religião, revelação da data (ponto sobre a cabeça), casamentos, filhos e a morte na data exata vêm do estado de cada pessoa.</li>
+<li>O caminho diário (casa → trabalho, escola ou templo → casa) é uma <b>ilustração</b> do estado de cada pessoa, não um comportamento simulado: a simulação é anual.</li>
+<li>Os prédios e as multidões traduzem indicadores agregados da população inteira: casas ocupadas conforme a população, torres conforme o PIB por habitante, lojas abertas conforme o empreendedorismo, desempregados na praça, aposentados no parque, fiéis nos templos, protestos quando há movimentos ou votações, seguradora fechada quando o mercado colapsa, cemitério proporcional às mortes acumuladas.</li>
+</ul>
+
 <h3>Limitações conhecidas</h3>
 <ul>
 <li>Economia fechada, sem mercado imobiliário nem preços de ativos; um único banco e uma única seguradora representativos.</li>

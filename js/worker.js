@@ -10,6 +10,7 @@
   }
   const PT = self.PT;
   let S = null;
+  let track = null;
   let episodes = [];
   let episodeEvery = 10;
   let running = false, target = 0, stopFlag = false, lastEventSent = 0;
@@ -52,7 +53,7 @@
     // vários anos por tarefa se forem rápidos, mas sempre devolvendo controle para receber "pausar"
     do {
       const h = PT.Sim.step(S);
-      post({ type: 'year', history: h, events: newEvents() });
+      post({ type: 'year', history: h, events: newEvents(), city: track ? track.frame(S) : null });
       maybeEpisode();
     } while (S.year < target && !stopFlag && Date.now() - t < 50);
     setTimeout(runLoop, 0);
@@ -64,7 +65,8 @@
       S = PT.Sim.create(m.params || {});
       episodes = []; lastEventSent = 0; episodeEvery = m.episodeEvery || 10;
       newEvents();
-      return { summary: summary(), history: S.history, events: S.events.list, ms: Date.now() - t };
+      track = new PT.CityTrack(S, {});
+      return { summary: summary(), history: S.history, events: S.events.list, ms: Date.now() - t, city: track.frame(S) };
     },
     run(m) {
       if (!S) throw new Error('Simulação não iniciada');
@@ -110,7 +112,8 @@
       S = PT.Sim.deserialize(m.snapshot);
       episodes = m.snapshot.episodes || []; episodeEvery = m.snapshot.episodeEvery || 10;
       lastEventSent = S.events.list.length;
-      return { summary: summary(), history: S.history, events: S.events.list, episodes };
+      track = new PT.CityTrack(S, {});
+      return { summary: summary(), history: S.history, events: S.events.list, episodes, city: track.frame(S) };
     },
     /* Replicação: várias sementes, tratamento e controle (roda em worker separado). */
     experiment(m) {

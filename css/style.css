@@ -226,3 +226,37 @@ menu { display: flex; gap: 8px; justify-content: flex-end; padding: 0; margin: 1
 
 #laws td, #movements td, #markets td { white-space: normal; }
 #votes td:nth-child(2) { white-space: normal; min-width: 240px; }
+
+/* ---------- Cidade (pixel art) ---------- */
+.cityview { display: grid; grid-template-columns: 200px minmax(0, 1fr) 230px; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; background: #0b0d14; color: #e8e6df; border-radius: 10px; padding: 10px;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; --surface: #0b0d14; --surface-2: #151a21; --text: #e8e6df; --text-2: #9aa0a8; --grid: #1f242c; --axis: #3a3f48; --mark: rgba(255,216,74,0.12); color-scheme: dark; }
+.cityview .cv-left, .cityview .cv-right { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.cityview .cv-center { position: relative; display: flex; align-items: flex-start; justify-content: center; min-width: 0; }
+.cityview .cv-city { image-rendering: pixelated; display: block; border: 3px solid #2a2f3a; width: 100%; height: auto; max-width: 100%; }
+.cityview .cv-year { width: 200px; max-width: 100%; height: 44px; image-rendering: pixelated; }
+.cityview .cv-season { height: 6px; background: #1f242c; border: 1px solid #3a3f48; }
+.cityview .cv-season span { display: block; height: 100%; width: 0; background: #ffd84a; }
+.cityview .cv-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; padding: 2px 0; border-bottom: 1px dashed #262b34; }
+.cityview .cv-row span { color: #9aa0a8; }
+.cityview .cv-row b { font-weight: 600; text-align: right; }
+.cityview .cv-row b.bad { color: #ff6b5a; }
+.cityview .cv-legend { font-size: 11px; color: #c3c9d1; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
+.cityview .cv-legend .cv-lt { grid-column: 1 / -1; color: #9aa0a8; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px; font-size: 10px; }
+.cityview .cv-legend i { display: inline-block; width: 9px; height: 9px; margin-right: 4px; vertical-align: -1px; }
+.cityview .cv-legend i.dot { width: 6px; height: 6px; vertical-align: 1px; }
+.cityview .cv-ct { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: #9aa0a8; margin-bottom: 2px; }
+.cityview .cv-box { height: 96px; }
+.cityview .cv-news { flex: 1; min-height: 0; max-height: 260px; overflow: hidden; }
+.cityview .cv-newslist { font-size: 12px; line-height: 1.45; }
+.cityview .cv-newslist div span { display: inline-block; width: 16px; color: #ffd84a; }
+.cityview .cv-newslist .died span { color: #c9c9d6; } .cityview .cv-newslist .love span { color: #ff6b8a; } .cityview .cv-newslist .reveal span { color: #fff6b0; } .cityview .cv-newslist .born span { color: #ffb6d0; }
+.cityview .cv-bottom { grid-column: 1 / -1; min-width: 0; }
+.cityview .cv-ticker { overflow: hidden; white-space: nowrap; background: #151a21; border: 1px solid #2a2f3a; padding: 4px 0; font-size: 13px; color: #ffd84a; }
+.cityview .cv-ticker span { display: inline-block; padding-left: 100%; }
+@keyframes cvtick { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+.cityview .cv-sub { min-height: 0; font-family: var(--font); font-size: 16px; text-align: center; padding: 4px 8px 0; }
+.cityview .cv-sub:empty { display: none; }
+.cityview .cv-tip { position: absolute; z-index: 5; background: #151a21; border: 1px solid #ffd84a; padding: 6px 8px; font-size: 12px; pointer-events: none; max-width: 260px; }
+.cityview .cv-overlay { position: absolute; inset: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+.city-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+@media (max-width: 1100px) { .cityview { grid-template-columns: 1fr; } .cityview .cv-left, .cityview .cv-right { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); } .cityview .cv-year { width: 160px; } }

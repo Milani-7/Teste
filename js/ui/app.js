@@ -43,7 +43,7 @@
 
   /* ---------------- estado ---------------- */
   const App = {
-    W: null, history: [], events: [], summary: null, running: false, followed: [], activeTab: 'dash', dirty: {}, renderQueued: false,
+    W: null, history: [], events: [], cityFrames: [], cityIdx: 0, cityPhase: 0, summary: null, running: false, followed: [], activeTab: 'dash', dirty: {}, renderQueued: false,
     profileId: null, familyRoot: null,
   };
   UI.App = App;
@@ -54,6 +54,7 @@
   function onPush(m) {
     if (m.type === 'year') {
       App.history.push(m.history);
+      if (m.city) App.cityFrames.push(m.city);
       if (m.events && m.events.length) App.events.push(...m.events);
       App.summary && (App.summary.year = m.history.year);
       $('#year').textContent = m.history.year;
@@ -109,6 +110,7 @@
     try {
       const r = await App.W.call('init', { params, episodeEvery });
       App.history = r.history.slice(); App.events = r.events.slice(); App.summary = r.summary;
+      resetCity(r.city);
       UI.Doc.setEpisodes([]); UI.Doc.current = null;
       $('#stage').innerHTML = '<div class="stage-empty muted">O primeiro episódio será gerado no ano ' + episodeEvery + '.</div>';
       $('#ep-every').value = String(episodeEvery);
@@ -118,6 +120,7 @@
       renderFollowed();
       scheduleRender(true);
       updateButtons();
+      switchTab('city');
       toast(`${params.control ? 'Grupo-controle criado' : 'Dia da Revelação'}: ${ni(r.summary.population)} habitantes (${r.ms} ms).`);
     } catch (e) { console.error(e); toast('Falha ao criar: ' + e.message, 5000); }
     busy(false);
@@ -524,6 +527,7 @@
     if (App.running) await App.W.call('pause');
     const r = await App.W.call('load', { snapshot: snap });
     App.history = r.history.slice(); App.events = r.events.slice(); App.summary = r.summary;
+    resetCity(r.city);
     UI.Doc.current = null; UI.Doc.setEpisodes(r.episodes || []);
     if (r.episodes && r.episodes.length) UI.Doc.select(r.episodes.length - 1, false);
     $('#year').textContent = r.summary.year;
@@ -553,6 +557,32 @@
     busy(false);
   }
 
+  /* ---------------- CIDADE ---------------- */
+  function resetCity(frame) {
+    App.cityFrames = frame ? [frame] : []; App.cityIdx = 0; App.cityPhase = 0;
+    const root = $('#cityview');
+    if (!App.cityView) { root.innerHTML = ''; App.cityView = new UI.CityView(root, { onPick: (id) => openPerson(id) }); }
+    App.cityView.setHistory(App.history);
+    if (frame) App.cityView.setFrame(frame);
+  }
+  function cityLoop(ts) {
+    requestAnimationFrame(cityLoop);
+    const cv = App.cityView;
+    if (!cv || !App.cityFrames.length || App.activeTab !== 'city' || document.hidden) { App.cityLast = ts; return; }
+    const dt = Math.min(0.1, ((ts - (App.cityLast || ts)) / 1000)); App.cityLast = ts;
+    const sec = parseFloat($('#city-speed').value) || 5;
+    const backlog = App.cityFrames.length - 1 - App.cityIdx;
+    const follow = $('#city-follow').checked;
+    const speed = follow && backlog > 2 ? Math.min(12, backlog / 1.5) : 1;
+    App.cityPhase += dt / sec * speed;
+    if (App.cityPhase >= 1) {
+      App.cityPhase -= 1;
+      if (App.cityIdx < App.cityFrames.length - 1) { App.cityIdx++; cv.setHistory(App.history); cv.setFrame(App.cityFrames[App.cityIdx]); }
+      else cv.city.replay = true; // repete o dia sem reencenar os acontecimentos
+    }
+    cv.draw(App.cityPhase, ts / 1000);
+  }
+
   /* ---------------- abas ---------------- */
   function switchTab(t) {
     App.activeTab = t;
@@ -562,6 +592,7 @@
     if (t === 'inst' && App.history.length) refreshSummary().then(renderInstitutions);
     if (t === 'gens' && App.history.length) renderGens(true);
     if (t === 'dash') scheduleRender();
+    if (t === 'city' && App.cityView) App.cityView.resize();
     if (t === 'doc') UI.Doc.renderScript();
     try { localStorage.setItem('pt-tab', t); } catch (e) { /* armazenamento indisponível */ }
   }
@@ -606,6 +637,7 @@
     document.addEventListener('keydown', (e) => { if (e.target.matches('input,select,textarea')) return; if (e.key === ' ' && App.history.length) { e.preventDefault(); App.running ? App.W.call('pause') : run(Infinity); } });
     renderGens(false);
     updateButtons();
+    requestAnimationFrame(cityLoop);
     try { const t = localStorage.getItem('pt-tab'); if (t && t !== 'dash') switchTab(t); } catch (e) { /* ignore */ }
     window.__PT_APP__ = App; // para testes automatizados
   }

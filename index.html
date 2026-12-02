@@ -36,6 +36,7 @@
 
 <nav class="tabs" role="tablist">
   <button class="tab active" data-tab="dash">Painel</button>
+  <button class="tab" data-tab="city">Cidade</button>
   <button class="tab" data-tab="timeline">Linha do tempo</button>
   <button class="tab" data-tab="doc">Documentário</button>
   <button class="tab" data-tab="people">Indivíduos</button>
@@ -77,6 +78,17 @@
         <div class="card"><h3>Poupança das famílias <span class="muted small">— % da renda disponível</span></h3><div class="chart-box" id="c-save"></div></div>
       </div>
     </div>
+  </section>
+
+  <!-- CIDADE -->
+  <section id="tab-city" class="tabpane">
+    <div class="card city-controls">
+      <label class="small">Duração de cada ano na animação
+        <select id="city-speed"><option value="1.5">1,5 s</option><option value="3">3 s</option><option value="5" selected>5 s</option><option value="9">9 s</option></select></label>
+      <label class="small"><input type="checkbox" id="city-follow" checked> acompanhar o ano mais recente</label>
+      <span class="small muted">Cerca de 200 moradores reais da simulação, em famílias inteiras. Passe o mouse sobre uma pessoa para ver quem é; clique para abrir o perfil. Os prédios mudam com os indicadores: casas vazias quando a população cai, torres que crescem com o PIB, desempregados na praça, protestos, novos templos e o cemitério.</span>
+    </div>
+    <div id="cityview"><p class="muted" style="padding:20px">Crie a civilização para ver a cidade.</p></div>
   </section>
 
   <!-- LINHA DO TEMPO -->
@@ -248,7 +260,10 @@
 <script src="js/core/events.js"></script>
 <script src="js/core/narrator.js"></script>
 <script src="js/core/simulation.js"></script>
+<script src="js/core/citytrack.js"></script>
 <script src="js/ui/charts.js"></script>
+<script src="js/city/city.js"></script>
+<script src="js/city/cityview.js"></script>
 <script src="js/ui/storage.js"></script>
 <script src="js/ui/documentary.js"></script>
 <script src="js/ui/methodology.js"></script>

@@ -11,7 +11,7 @@ const url = process.argv[2], out = process.argv[3];
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(url);
-  const dur = await page.evaluate(() => Film.load('film.timed.json'));
+  const dur = await page.evaluate((f) => Film.load(f), process.argv[4] || 'film.timed.json');
   await page.waitForTimeout(1500);
   console.log('duração prevista', dur, 's');
   const played = await page.evaluate(() => Film.play());

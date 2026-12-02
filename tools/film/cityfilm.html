@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>O Peso do Tempo — a cidade</title>
+<link rel="stylesheet" href="../../css/style.css">
+<style>
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  #app { width: 1280px; height: 720px; position: relative; }
+  .cityview.film { width: 1280px; height: 720px; box-sizing: border-box; border-radius: 0; padding: 8px; gap: 8px;
+    grid-template-columns: 196px 832px 220px; grid-template-rows: 474px minmax(0, 1fr); }
+  .cityview.film .cv-city { width: 832px; height: 468px; }
+  .cityview.film .cv-row { font-size: 12.5px; padding: 2.5px 0; }
+  .cityview.film .cv-legend { font-size: 11px; grid-template-columns: 1fr; gap: 1px; }
+  .cityview.film .cv-box { height: 78px; }
+  .cityview.film .cv-news { max-height: 170px; }
+  .cityview.film .cv-newslist { font-size: 11.5px; line-height: 1.4; }
+  .cityview.film .cv-left { grid-row: 1 / span 2; }
+  .cityview.film .cv-bottom { grid-column: 2 / span 2; display: flex; flex-direction: column; gap: 6px; }
+  .cityview.film .cv-ticker { font-size: 14px; }
+  .cityview.film .cv-sub { display: flex !important; align-items: center; justify-content: center; flex: 1; font-size: 24px; line-height: 1.38; padding: 0 30px; color: #f4f1e8; text-shadow: 0 2px 6px #000; text-align: center; }
+  .cityview.film .cv-sub p { margin: 0; }
+  .cityview.film .cv-sub .tag { font-size: 12px; vertical-align: 5px; margin-right: 10px; }
+  .ov { position: absolute; opacity: 0; transition: opacity 0.7s ease; font-family: var(--font); }
+  .ov.on { opacity: 1; }
+  .ov-title { inset: 0; background: rgba(5,7,12,0.72); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .ov-title .h { font-size: 54px; font-weight: 250; color: #fff; letter-spacing: 1px; }
+  .ov-title .s { font-size: 17px; letter-spacing: 4px; text-transform: uppercase; color: #ffd84a; margin-top: 14px; }
+  .ov-banner { left: 0; right: 0; top: 18px; display: flex; justify-content: center; }
+  .ov-banner div { background: rgba(10,12,20,0.88); border: 2px solid #ffd84a; padding: 8px 26px; text-align: center; }
+  .ov-banner canvas { image-rendering: pixelated; display: block; margin: 0 auto; }
+  .ov-banner span { display: block; color: #c3c9d1; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; margin-top: 4px; }
+  .ov-chart { right: 10px; top: 10px; width: 420px; height: 236px; background: rgba(10,12,20,0.92); border: 2px solid #3a3f48; padding: 8px 10px; box-sizing: border-box; display: flex; flex-direction: column; }
+  .ov-chart .ct { color: #ffd84a; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
+  .ov-chart .box { flex: 1; min-height: 0; overflow: hidden; }
+  .ov-chart .lg { margin-top: 6px; height: 16px; flex: none; overflow: hidden; }
+  .ov-chart .lg { font-size: 11px; color: #c3c9d1; display: flex; gap: 12px; flex-wrap: wrap; }
+  .ov-chart .lg i { display: inline-block; width: 9px; height: 9px; margin-right: 4px; }
+  .ov-compare { left: 40px; right: 40px; top: 24px; bottom: 24px; width: auto; height: auto; }
+  .ov-person { bottom: 12px; width: 470px; background: rgba(10,12,20,0.92); border: 2px solid #ffd84a; padding: 12px; box-sizing: border-box; display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: center; color: #e8e6df; }
+  .ov-person .role { color: #ffd84a; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; }
+  .ov-person .nm { font-size: 23px; margin: 4px 0 6px; color: #fff; }
+  .ov-person .facts { font-size: 14px; color: #c3c9d1; line-height: 1.5; }
+  .ov-person .life { position: relative; height: 7px; background: rgba(255,255,255,0.14); margin-top: 8px; }
+  .ov-person .life span { position: absolute; left: 0; top: 0; bottom: 0; background: #ffd84a; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../../js/ui/charts.js"></script>
+<script src="../../js/city/city.js"></script>
+<script src="../../js/city/cityview.js"></script>
+<script src="cityfilm.js"></script>
+</body>
+</html>

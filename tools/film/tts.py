@@ -9,7 +9,7 @@ src, model, out = sys.argv[1], sys.argv[2], sys.argv[3]
 os.makedirs(out, exist_ok=True)
 film = json.load(open(src))
 voice = PiperVoice.load(model)
-cfg = SynthesisConfig(length_scale=0.92, noise_scale=0.6, noise_w_scale=0.8)
+cfg = SynthesisConfig(length_scale=float(os.environ.get('TTS_SCALE', '0.92')), noise_scale=0.6, noise_w_scale=0.8)
 
 def speech(t):
     t = t.replace('—', ',').replace('“', '').replace('”', '').replace('"', '')

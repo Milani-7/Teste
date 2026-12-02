@@ -2,7 +2,6 @@
 // Uso: node tools/film/make-script.js [semente] [população] [anos] > film.json
 // Todo número citado vem da simulação (tratamento) ou do grupo-controle com a mesma semente.
 const PT = require('../../tests/load.js');
-const seed = process.argv[2] || 'peso-do-tempo', POP = +(process.argv[3] || 100000), YEARS = +(process.argv[4] || 100);
 const log = (...a) => process.stderr.write(a.join(' ') + '\n');
 const nf = (x, d = 1) => Number(x).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const ni = (x) => Math.round(x).toLocaleString('pt-BR');
@@ -10,6 +9,7 @@ const pc = (x, d = 0) => nf(100 * x, d) + '%';
 const L = (tag, text) => ({ tag, text });
 const sentences = (t) => t.split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ"“0-9])/).map((x) => x.trim()).filter(Boolean);
 
+function build(seed, POP, YEARS) {
 // ---------- 1. tratamento ----------
 let t0 = Date.now();
 const S = PT.Sim.create({ seed, popSize: POP });
@@ -158,5 +158,12 @@ scenes.push({ kind: 'title', heading: 'O que fica', sub: '', lines: [
 ] });
 
 const film = { seed, pop: POP, years: YEARS, consistent, history: H.map(lite), control: HC.map(lite), religions: S.religions.map((r) => r.name), parties: S.politics.parties.map((p) => ({ short: p.short, name: p.name })), elections: S.politics.elections.map((e) => ({ year: e.year, seats: e.results.map((r) => r.seats) })), scenes };
-process.stdout.write(JSON.stringify(film));
-log('cenas', scenes.length, 'falas', scenes.reduce((a, s) => a + s.lines.length, 0), 'caracteres', scenes.reduce((a, s) => a + s.lines.reduce((b, l) => b + l.text.length, 0), 0));
+return { film, S, C };
+}
+module.exports = { build };
+if (require.main === module) {
+  const seed = process.argv[2] || 'peso-do-tempo', POP = +(process.argv[3] || 100000), YEARS = +(process.argv[4] || 100);
+  const { film, scenes = film.scenes } = build(seed, POP, YEARS);
+  process.stdout.write(JSON.stringify(film));
+  log('cenas', scenes.length);
+}
