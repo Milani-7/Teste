@@ -1,0 +1,15 @@
+{
+  "name": "o-peso-do-tempo",
+  "version": "1.0.0",
+  "description": "Simulação social: uma civilização em que cada pessoa conhece, aos 18 anos, a idade exata em que morrerá.",
+  "private": true,
+  "scripts": {
+    "start": "python3 -m http.server 8765",
+    "build": "node tools/build.js",
+    "test": "node tests/test-core.js 20000 40",
+    "test:100k": "node tests/test-core.js 100000 100",
+    "test:e2e": "node tests/e2e.js",
+    "headless": "node tests/run-headless.js"
+  },
+  "license": "MIT"
+}

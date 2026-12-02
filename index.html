@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O Peso do Tempo</title>
+<meta name="description" content="Simulação social de uma civilização em que cada pessoa conhece, aos 18 anos, a idade exata em que morrerá.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 4h16M8 28h16M10 4c0 7 12 9 12 12S10 21 10 28M22 4c0 7-12 9-12 12s12 5 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+    <div><h1>O Peso do Tempo</h1><p class="muted small">Laboratório social · uma civilização que conhece a própria expectativa de vida</p></div>
+  </div>
+  <div class="controls">
+    <button id="btn-new" class="btn primary" title="Criar uma nova civilização">Nova civilização</button>
+    <div class="group">
+      <button id="btn-play" class="btn" title="Iniciar / retomar (avança continuamente)" disabled>▶ Iniciar</button>
+      <button id="btn-pause" class="btn" title="Pausar" disabled>⏸ Pausar</button>
+    </div>
+    <div class="group" role="group" aria-label="Avançar">
+      <button class="btn step" data-years="1" disabled>+1 ano</button>
+      <button class="btn step" data-years="5" disabled>+5</button>
+      <button class="btn step" data-years="10" disabled>+10</button>
+      <button class="btn step" data-years="50" disabled>+50</button>
+    </div>
+    <div class="yearbox"><span class="muted small">Ano</span><b id="year">—</b><span id="runstate" class="small muted"></span></div>
+    <div class="group">
+      <button id="btn-save" class="btn" disabled title="Salvar no navegador">Salvar</button>
+      <button id="btn-load" class="btn" title="Carregar simulação salva">Carregar</button>
+      <button id="btn-theme" class="btn" title="Alternar tema claro/escuro">Tema</button>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="dash">Painel</button>
+  <button class="tab" data-tab="timeline">Linha do tempo</button>
+  <button class="tab" data-tab="doc">Documentário</button>
+  <button class="tab" data-tab="people">Indivíduos</button>
+  <button class="tab" data-tab="families">Famílias</button>
+  <button class="tab" data-tab="gens">Gerações</button>
+  <button class="tab" data-tab="inst">Instituições</button>
+  <button class="tab" data-tab="exp">Experimentos</button>
+  <button class="tab" data-tab="method">Metodologia</button>
+</nav>
+
+<main>
+  <!-- PAINEL -->
+  <section id="tab-dash" class="tabpane active">
+    <div id="welcome" class="welcome card">
+      <h2>Todas as pessoas, ao completarem 18 anos, recebem a idade exata em que morrerão.</h2>
+      <p>A informação é individual, privada, inalterável e sempre correta. Esta aplicação simula como uma civilização de 100.000 pessoas evolui sob essa condição — sem roteiro: os acontecimentos surgem de decisões individuais e interações sociais.</p>
+      <p class="muted">Clique em <b>Nova civilização</b> para escolher a semente aleatória, o tamanho da população e os parâmetros. Depois avance o tempo e assista ao documentário que a própria simulação escreve.</p>
+      <button class="btn primary" id="btn-new-2">Criar a civilização</button>
+    </div>
+    <div id="dash" hidden>
+      <div class="kpis" id="kpis"></div>
+      <div class="grid">
+        <div class="card"><h3>População</h3><div class="chart-box" id="c-pop"></div></div>
+        <div class="card"><h3>Nascimentos e mortes por mil habitantes</h3><div class="chart-box" id="c-vital"></div></div>
+        <div class="card"><h3>Pirâmide etária <span class="muted small">(contorno: ano 0)</span></h3><div class="chart-box tall" id="c-pyr"></div></div>
+        <div class="card"><h3>Distribuição das mortes previstas <span class="muted small">— idade de morte dos adultos vivos que conhecem a data</span></h3><div class="chart-box tall" id="c-dest"></div></div>
+        <div class="card"><h3>PIB por habitante</h3><div class="chart-box" id="c-gdp"></div></div>
+        <div class="card"><h3>Desigualdade de riqueza (Gini)</h3><div class="chart-box" id="c-gini"></div></div>
+        <div class="card"><h3>Desemprego</h3><div class="chart-box" id="c-unemp"></div></div>
+        <div class="card"><h3>Previdência pública <span class="muted small">— saldo em % do PIB</span></h3><div class="chart-box" id="c-pension"></div></div>
+        <div class="card"><h3>Fecundidade total <span class="muted small">— filhos por mulher</span></h3><div class="chart-box" id="c-tfr"></div></div>
+        <div class="card"><h3>Casamentos e divórcios por mil adultos</h3><div class="chart-box" id="c-marr"></div></div>
+        <div class="card"><h3>Saúde psicológica <span class="muted small">(0–100)</span></h3><div class="chart-box" id="c-psy"></div></div>
+        <div class="card"><h3>Ansiedade alta <span class="muted small">— % de adultos com ansiedade ≥ 70</span></h3><div class="chart-box" id="c-hianx"></div></div>
+        <div class="card wide"><h3>Religiões e correntes <span class="muted small">— participação entre adultos</span></h3><div class="chart-box tall" id="c-rel"></div><div class="legend" id="l-rel"></div></div>
+        <div class="card wide"><h3>Orientações de vida <span class="muted small">— % dos adultos (barra: agora · traço: ano 0)</span></h3><div id="c-strat"></div></div>
+        <div class="card wide"><h3>Comparação por destino <span class="muted small">— adultos de 25 a 64 anos, agrupados pela idade de morte</span></h3><div id="t-groups" class="table-wrap"></div><p class="muted small" id="groups-note"></p></div>
+        <div class="card"><h3>Revelação pública da data</h3><div class="chart-box" id="c-disc"></div></div>
+        <div class="card"><h3>Poupança das famílias <span class="muted small">— % da renda disponível</span></h3><div class="chart-box" id="c-save"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LINHA DO TEMPO -->
+  <section id="tab-timeline" class="tabpane">
+    <div class="card toolbar">
+      <div class="chips" id="ev-filters"></div>
+      <label class="small"><input type="checkbox" id="ev-minor"> mostrar eventos menores</label>
+      <input type="search" id="ev-search" placeholder="Filtrar texto…">
+    </div>
+    <p class="muted small">Cada evento é registrado <b>apenas</b> quando um indicador simulado cruza um limiar explícito. Expanda um evento para ver os dados que o dispararam e a regra correspondente.</p>
+    <div id="events"></div>
+  </section>
+
+  <!-- DOCUMENTÁRIO -->
+  <section id="tab-doc" class="tabpane">
+    <div class="doc-layout">
+      <aside class="card doc-list">
+        <h3>Episódios</h3>
+        <label class="small">Gerar um episódio a cada
+          <select id="ep-every"><option value="5">5 anos</option><option value="10" selected>10 anos</option></select></label>
+        <button class="btn small" id="ep-now" disabled>Gerar episódio até o ano atual</button>
+        <ol id="ep-list" class="ep-list"></ol>
+      </aside>
+      <div class="doc-stage card">
+        <div class="stage" id="stage">
+          <div class="stage-empty muted">Os episódios aparecem aqui à medida que a civilização avança.</div>
+        </div>
+        <div class="subtitle" id="subtitle" aria-live="polite"></div>
+        <div class="doc-controls">
+          <button class="btn" id="doc-prev" title="Cena anterior">⏮</button>
+          <button class="btn primary" id="doc-play">▶ Assistir</button>
+          <button class="btn" id="doc-next" title="Próxima cena">⏭</button>
+          <label class="small"><input type="checkbox" id="doc-voice" checked> narração por voz</label>
+          <label class="small">velocidade <select id="doc-rate"><option value="0.9">0,9×</option><option value="1" selected>1×</option><option value="1.15">1,15×</option><option value="1.3">1,3×</option></select></label>
+          <span class="small muted" id="voice-status"></span>
+        </div>
+        <div class="legend-tags small">
+          <span class="tag DADO">DADO</span> medido na simulação ·
+          <span class="tag EVENTO">EVENTO</span> gerado por regra ·
+          <span class="tag INTERPRETAÇÃO">INTERPRETAÇÃO</span> leitura da narração ·
+          <span class="tag HIPÓTESE">HIPÓTESE</span> não testável no modelo
+        </div>
+      </div>
+    </div>
+    <div class="card"><h3>Roteiro completo</h3><div id="script"></div></div>
+  </section>
+
+  <!-- INDIVÍDUOS -->
+  <section id="tab-people" class="tabpane">
+    <form class="card toolbar" id="search-form">
+      <input type="search" name="text" placeholder="Nome, sobrenome ou #id">
+      <select name="alive"><option value="alive">Vivos</option><option value="dead">Mortos</option><option value="">Todos</option></select>
+      <label class="small">Idade <input type="number" name="minAge" min="0" max="120" placeholder="mín" class="num"> – <input type="number" name="maxAge" min="0" max="120" placeholder="máx" class="num"></label>
+      <label class="small">Morre aos <input type="number" name="minDeath" min="0" max="115" placeholder="mín" class="num"> – <input type="number" name="maxDeath" min="0" max="115" placeholder="máx" class="num"></label>
+      <select name="strategy" id="strategy-select"><option value="">Qualquer orientação</option></select>
+      <label class="small"><input type="checkbox" name="famous"> só figuras públicas</label>
+      <button class="btn primary" type="submit">Pesquisar</button>
+    </form>
+    <div class="people-layout">
+      <div class="card"><div id="results" class="table-wrap"></div></div>
+      <div class="card" id="profile"><p class="muted">Selecione uma pessoa para ver o perfil completo.</p></div>
+    </div>
+  </section>
+
+  <!-- FAMÍLIAS -->
+  <section id="tab-families" class="tabpane">
+    <div class="card toolbar"><span class="small muted">Famílias acompanhadas:</span><div class="chips" id="followed"></div></div>
+    <div class="card"><h3 id="fam-title">Linhas de vida da família</h3>
+      <p class="muted small">Cada barra vai do nascimento à morte. Trecho contínuo: vivido; trecho tracejado: tempo restante já conhecido pela pessoa (ou ainda desconhecido, se ela tem menos de 18 anos). Clique em um nome para abrir o perfil.</p>
+      <div id="lifelines" class="lifelines"><p class="muted">Pesquise uma pessoa em <b>Indivíduos</b> e clique em “Acompanhar família”.</p></div>
+    </div>
+  </section>
+
+  <!-- GERAÇÕES -->
+  <section id="tab-gens" class="tabpane">
+    <div class="card toolbar">
+      <label class="small">Indicador <select id="gen-metric"></select></label>
+      <button class="btn" id="gen-refresh" disabled>Atualizar</button>
+    </div>
+    <div class="card"><h3 id="gen-title">Gerações por década de nascimento</h3><div class="chart-box tall" id="c-gen"></div><p class="muted small">Coortes com pelo menos 200 pessoas. Anos negativos: nascidos antes do Dia da Revelação. Indicadores de vida adulta consideram quem chegou aos 25 anos.</p></div>
+    <div class="card"><div id="t-gen" class="table-wrap"></div></div>
+  </section>
+
+  <!-- INSTITUIÇÕES -->
+  <section id="tab-inst" class="tabpane">
+    <div class="grid">
+      <div class="card"><h3>Leis em vigor</h3><div id="laws"></div></div>
+      <div class="card"><h3>Parlamento <span class="muted small">— 100 cadeiras</span></h3><div class="chart-box" id="c-seats"></div><div id="parties" class="legend"></div></div>
+      <div class="card"><h3>Movimentos políticos</h3><div id="movements"></div></div>
+      <div class="card"><h3>Mercados e sistema financeiro</h3><div id="markets"></div></div>
+      <div class="card wide"><h3>Votações</h3><div id="votes" class="table-wrap"></div></div>
+      <div class="card wide"><h3>Eleições <span class="muted small">— % de votos por partido</span></h3><div class="chart-box tall" id="c-elect"></div><div class="legend" id="l-elect"></div></div>
+      <div class="card wide"><h3>Confiança nas instituições</h3><div class="chart-box" id="c-trust"></div></div>
+      <div class="card wide"><h3>Crenças</h3><div id="religions" class="table-wrap"></div></div>
+    </div>
+  </section>
+
+  <!-- EXPERIMENTOS -->
+  <section id="tab-exp" class="tabpane">
+    <div class="card">
+      <h3>Replicação e grupo-controle</h3>
+      <p class="small">Repita o experimento com várias sementes aleatórias. Com o <b>grupo-controle</b>, cada semente é rodada duas vezes: com a revelação (tratamento) e sem ela (as mesmas regras, mas ninguém conhece a data). A diferença entre os dois é o efeito da revelação <i>dentro deste modelo</i>; a dispersão entre sementes mostra o quanto do resultado é acaso.</p>
+      <form id="exp-form" class="toolbar">
+        <label class="small">Sementes <input name="seeds" value="a, b, c" size="14"></label>
+        <label class="small">Anos <input name="years" type="number" value="60" min="5" max="300" class="num"></label>
+        <label class="small">População <select name="pop"><option value="10000">10.000</option><option value="20000" selected>20.000</option><option value="50000">50.000</option><option value="100000">100.000</option></select></label>
+        <label class="small"><input type="checkbox" name="control" checked> incluir grupo-controle</label>
+        <button class="btn primary" type="submit" id="exp-run">Executar</button>
+        <span id="exp-progress" class="small muted"></span>
+      </form>
+      <p class="muted small">Os parâmetros de comportamento usados são os da civilização atual (ou os padrões). O experimento roda em segundo plano e não altera a civilização principal.</p>
+    </div>
+    <div id="exp-results"></div>
+  </section>
+
+  <!-- METODOLOGIA -->
+  <section id="tab-method" class="tabpane">
+    <div class="card prose" id="method"></div>
+  </section>
+</main>
+
+<dialog id="dlg-new">
+  <form method="dialog" id="new-form">
+    <h2>Nova civilização</h2>
+    <div class="form-grid">
+      <label>Semente aleatória<input name="seed" value="peso-do-tempo"></label>
+      <label>População inicial<select name="popSize"><option value="20000">20.000</option><option value="50000">50.000</option><option value="100000" selected>100.000</option><option value="200000">200.000</option></select></label>
+      <label title="Quanto o horizonte conhecido pesa nas decisões (0 = pessoas ignoram a data)">Influência da data nas decisões<input name="horizonWeight" type="number" step="0.1" min="0" max="3" value="1"></label>
+      <label title="Intensidade do choque emocional ao receber a data">Choque da revelação<input name="revelationShock" type="number" step="0.1" min="0" max="3" value="1"></label>
+      <label title="Peso que empregadores dão a uma data revelada">Discriminação por empregadores<input name="discrimination" type="number" step="0.1" min="0" max="3" value="1"></label>
+      <label title="Efeito médio da religiosidade sobre a ansiedade: negativo = acalma, positivo = agrava. 0 = nenhum pressuposto.">Efeito médio da fé na ansiedade<input name="religAnxietyMean" type="number" step="0.1" min="-1" max="1" value="0"></label>
+      <label>Escala da fecundidade<input name="fertility" type="number" step="0.1" min="0.3" max="2" value="1"></label>
+      <label>Episódio documental a cada<select name="episodeEvery"><option value="5">5 anos</option><option value="10" selected>10 anos</option></select></label>
+      <label class="check"><input type="checkbox" name="control"> Grupo-controle (ninguém recebe a data)</label>
+    </div>
+    <p class="muted small">Os mesmos valores e a mesma semente reproduzem exatamente a mesma história.</p>
+    <menu><button value="cancel" class="btn">Cancelar</button><button value="ok" class="btn primary" id="new-ok">Criar</button></menu>
+  </form>
+</dialog>
+
+<dialog id="dlg-load">
+  <form method="dialog">
+    <h2>Simulações salvas</h2>
+    <div id="saves"></div>
+    <hr>
+    <div class="toolbar">
+      <button class="btn" type="button" id="btn-export" disabled>Exportar atual para arquivo</button>
+      <label class="btn">Importar arquivo<input type="file" id="file-import" accept=".ptsim,application/octet-stream" hidden></label>
+    </div>
+    <menu><button value="cancel" class="btn">Fechar</button></menu>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status"></div>
+<div id="busy" class="busy" hidden><div class="spinner"></div><span id="busy-text">Criando civilização…</span></div>
+
+<script src="js/core/index.js"></script>
+<script src="js/core/rng.js"></script>
+<script src="js/core/data.js"></script>
+<script src="js/core/lifetable.js"></script>
+<script src="js/core/population.js"></script>
+<script src="js/core/logs.js"></script>
+<script src="js/core/agents.js"></script>
+<script src="js/core/psychology.js"></script>
+<script src="js/core/family.js"></script>
+<script src="js/core/economy.js"></script>
+<script src="js/core/society.js"></script>
+<script src="js/core/metrics.js"></script>
+<script src="js/core/events.js"></script>
+<script src="js/core/narrator.js"></script>
+<script src="js/core/simulation.js"></script>
+<script src="js/ui/charts.js"></script>
+<script src="js/ui/storage.js"></script>
+<script src="js/ui/documentary.js"></script>
+<script src="js/ui/methodology.js"></script>
+<script src="js/ui/app.js"></script>
+</body>
+</html>

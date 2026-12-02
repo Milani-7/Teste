@@ -1,0 +1,3 @@
+node_modules/
+*.ptsim
+.DS_Store
