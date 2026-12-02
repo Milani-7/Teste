@@ -16,6 +16,13 @@ const POP = process.env.POP || '20000';
   await page.fill('input[name=seed]', 'e2e');
   await page.click('#new-ok');
   await page.waitForFunction(() => document.querySelector('#year').textContent === '0', null, { timeout: 60000 });
+  // cidade
+  await page.click('.tab[data-tab=city]');
+  await page.waitForTimeout(1500);
+  const cityOk = await page.evaluate(() => { const c = window.__PT_APP__.cityView; return c && c.frame && c.city.sprites.size; });
+  console.log('Moradores na cidade:', cityOk);
+  await page.screenshot({ path: out + '/city.png' });
+  await page.click('.tab[data-tab=dash]');
   await page.click('.step[data-years="10"]');
   await page.waitForFunction(() => document.querySelector('#year').textContent === '10' && !document.querySelector('#btn-pause').disabled === false, null, { timeout: 120000 });
   await page.waitForTimeout(800);
