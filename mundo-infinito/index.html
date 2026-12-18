@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mundo infinito</title>
+<meta name="claude:search" content="Um voo sem fim sobre um planeta gerado por matemática em tempo real: montanhas, oceano, nuvens, pôr do sol, estrelas e lua, desenhados por um único shader WebGL. Arraste para olhar, pilote com WASD ou setas, mude a hora do dia, o nível do mar e gere novos mundos. Inclui trilha sonora ambiente generativa. Lembra demos de raymarching e simuladores de voo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f3f6fb;--dim:#b9c4d4;--panel:rgba(8,11,18,.72);--acc:#ffb46b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#05070c;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+header{position:fixed;top:0;left:0;right:0;padding-bottom:40px!important;background:linear-gradient(rgba(5,8,14,.55),rgba(5,8,14,0));padding:max(18px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left));display:flex;justify-content:space-between;gap:16px;pointer-events:none;text-shadow:0 1px 12px rgba(0,0,0,.6)}
+h1{font:700 clamp(30px,5vw,50px)/1.05 Sora,Inter,sans-serif;margin:0;letter-spacing:-.02em}
+header p{margin:8px 0 0;max-width:34em;color:var(--dim);font-size:15px}
+#hud{text-align:right;font:500 15px/1.5 Inter,sans-serif;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+#hud b{color:var(--ink);font:600 28px/1.1 Sora,sans-serif;display:block}
+footer{position:fixed;left:0;right:0;bottom:0;padding:0 max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+#bar{max-width:1240px;margin:0 auto;background:var(--panel);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+button{font:600 15px Inter,sans-serif;color:#10131a;background:var(--ink);border:0;border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer}
+button.alt{background:rgba(255,255,255,.1);color:var(--ink)}
+button[aria-pressed=true]{background:var(--acc);color:#1b1006}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--dim);flex:1 1 180px}
+label span{white-space:nowrap}
+label output{color:var(--ink);font-variant-numeric:tabular-nums;min-width:3.2em}
+input[type=range]{flex:1;accent-color:var(--acc);height:44px;font-size:16px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+#tip{width:100%;font-size:13px;color:var(--dim);margin:0;padding:0 4px}
+#load{position:fixed;inset:0;display:grid;place-items:center;font:600 18px Sora,sans-serif;color:var(--dim);pointer-events:none;transition:opacity 1.2s}
+#load.gone{opacity:0}
+@media(max-width:620px){header{flex-direction:column;gap:6px}#hud{text-align:left;display:flex;gap:14px;align-items:baseline}#hud b{font-size:20px}header p{display:none}}
+@media(prefers-reduced-motion:reduce){#load{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Paisagem gerada em tempo real"></canvas>
+<div id="load">Erguendo montanhas…</div>
+<header>
+  <div>
+    <h1>Mundo infinito</h1>
+    <p>Um planeta que não existe em lugar nenhum: cada montanha, onda, nuvem e estrela é calculada agora, pixel a pixel, por um único programa na sua placa de vídeo. Nenhuma imagem foi usada.</p>
+  </div>
+  <div id="hud"><b id="clock">17:00</b><span id="alt">—</span><br><span id="dist">0 km voados</span><br><span id="fps">— fps</span></div>
+</header>
+<footer>
+  <div id="bar">
+    <div class="btns">
+      <button id="seed" type="button">Novo mundo</button>
+      <button id="snd" class="alt" type="button" aria-pressed="false">Ligar som</button>
+      <button id="cyc" class="alt" type="button" aria-pressed="true">Ciclo do dia</button>
+      <button id="fs" class="alt" type="button">Tela cheia</button>
+    </div>
+    <label for="hour"><span>Hora</span><input id="hour" type="range" min="0" max="24" step="0.01" value="17"><output id="hourO">17:00</output></label>
+    <label for="sea"><span>Mar</span><input id="sea" type="range" min="0" max="180" step="1" value="92"><output id="seaO">92 m</output></label>
+    <label for="spd"><span>Velocidade</span><input id="spd" type="range" min="0" max="200" step="1" value="45"><output id="spdO">45</output></label>
+    <p id="tip">Arraste para olhar em volta: o voo segue seu olhar. Teclado: WASD ou setas para pilotar, Shift para acelerar.</p>
+  </div>
+</footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const cv = $('c');
+const gl = cv.getContext('webgl', {antialias:false, powerPreference:'high-performance'});
+if (!gl) { $('load').textContent = 'Seu navegador não liberou WebGL, que este mundo precisa para existir.'; throw 0; }
+
+const COMMON = `
+precision highp float;
+uniform vec2 uRes; uniform float uTime; uniform vec3 uCam; uniform mat3 uRot;
+uniform vec3 uSun; uniform float uSea; uniform vec2 uSeed; uniform vec2 uP; uniform vec2 uDir;
+float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123); }
+vec3 noised(vec2 x){
+  vec2 p=floor(x), f=fract(x); vec2 u=f*f*(3.-2.*f), du=6.*f*(1.-f);
+  float a=hash(p), b=hash(p+vec2(1.,0.)), c=hash(p+vec2(0.,1.)), d=hash(p+vec2(1.,1.));
+  float k=a-b-c+d;
+  return vec3(a+(b-a)*u.x+(c-a)*u.y+k*u.x*u.y, du*vec2(b-a+k*u.y, c-a+k*u.x));
+}
+const mat2 M=mat2(.8,-.6,.6,.8);
+float terr(vec2 x,int oc){
+  vec2 p=x*.0024+uSeed; float a=0., b=1.; vec2 d=vec2(0.);
+  for(int i=0;i<12;i++){ if(i>=oc) break; vec3 n=noised(p); d+=n.yz; a+=b*n.x/(1.+dot(d,d)); b*=.5; p=M*p*2.; }
+  return a*a*150.+a*40.;
+}`;
+
+const FRAG = COMMON + `
+vec3 skyc(vec3 rd, vec3 sd, bool full){
+  float day=smoothstep(-.12,.25,sd.y);
+  float dusk=exp(-pow(sd.y*4.5,2.));
+  vec3 zen=mix(vec3(.004,.007,.02),vec3(.1,.27,.64),day);
+  vec3 hor=mix(vec3(.018,.026,.06),vec3(.6,.74,.9),day);
+  float fw=dot(normalize(rd+vec3(0.,.001,0.)),sd)*.5+.5;
+  hor=mix(hor,vec3(1.,.4,.14),dusk*(.25+.75*pow(fw,3.)));
+  zen=mix(zen,vec3(.22,.2,.42),dusk*.35);
+  float y=max(rd.y,0.);
+  vec3 c=mix(hor,zen,pow(y,.42));
+  float sdot=max(dot(rd,sd),0.);
+  c+=vec3(1.,.55,.25)*pow(sdot,7.)*.4*(day*.4+dusk);
+  if(full){
+    c+=vec3(1.,.9,.75)*smoothstep(.9994,.9997,sdot)*24.*smoothstep(-.04,.02,sd.y);
+    float md=dot(rd,-sd);
+    float night=1.-day;
+    c+=vec3(.85,.9,1.)*(smoothstep(.99955,.9997,md)*2.2+pow(max(md,0.),300.)*.25)*night;
+    vec2 sp=vec2(atan(rd.z,rd.x)*2.,rd.y*4.)*55.;
+    vec2 id=floor(sp), f=fract(sp)-.5;
+    float h=hash(id+3.17);
+    vec2 off=(vec2(hash(id+7.3),hash(id+9.1))-.5)*.5;
+    float s=smoothstep(.17,.0,length(f-off))*step(.955,h)*(.55+.45*sin(uTime*2.5+h*80.));
+    c+=mix(vec3(.75,.82,1.),vec3(1.,.85,.7),hash(id+1.))*s*night*smoothstep(0.,.25,rd.y)*1.6;
+    float mw=exp(-pow((rd.x*.6+rd.z*.8-.1)*3.,2.))*smoothstep(0.,.5,rd.y);
+    c+=vec3(.06,.07,.11)*mw*night*(.5+.5*noised(sp*.08).x);
+  }
+  return c;
+}
+vec4 clouds(vec3 ro, vec3 rd, vec3 lc, vec3 amb){
+  if(rd.y<.01) return vec4(0.);
+  float t=(900.-ro.y)/rd.y;
+  vec2 p=(ro.xz+rd.xz*t)*.0007+uTime*vec2(.006,.003)+uSeed*.3;
+  float f=0., b=.5;
+  for(int i=0;i<5;i++){ f+=b*noised(p).x; b*=.5; p=M*p*2.03; }
+  float d=smoothstep(.45,.78,f);
+  vec3 col=mix(amb*1.2+lc*.25, lc*1.25+amb*.6, smoothstep(.45,.95,f));
+  return vec4(col, d*.9*smoothstep(.01,.22,rd.y));
+}
+float march(vec3 ro, vec3 rd){
+  float t=.5;
+  for(int i=0;i<230;i++){
+    vec3 p=ro+rd*t;
+    float h=p.y-terr(p.xz,7);
+    if(h<.0018*t) return t;
+    if(t>5000. || (p.y>330. && rd.y>0.)) return 1e5;
+    t+=.45*h;
+  }
+  return t<5000.?t:1e5;
+}
+vec3 nrm(vec3 p, float t){
+  float e=.05+.0012*t;
+  return normalize(vec3(terr(p.xz-vec2(e,0.),10)-terr(p.xz+vec2(e,0.),10), 2.*e,
+                        terr(p.xz-vec2(0.,e),10)-terr(p.xz+vec2(0.,e),10)));
+}
+float shadow(vec3 p, vec3 l){
+  float r=1., t=2.;
+  for(int i=0;i<40;i++){
+    vec3 q=p+l*t; float h=q.y-terr(q.xz,5);
+    r=min(r,10.*h/t); t+=clamp(h,2.,45.);
+    if(r<.01 || q.y>320.) break;
+  }
+  return clamp(r,0.,1.);
+}
+void main(){
+  vec2 uv=(2.*gl_FragCoord.xy-uRes)/uRes.y;
+  vec3 ro=uCam, rd=normalize(uRot*vec3(uv,1.75));
+  vec3 sd=normalize(uSun);
+  float day=smoothstep(-.12,.25,sd.y);
+  vec3 ld = sd.y>-.04 ? sd : -sd;
+  vec3 sunc=mix(vec3(1.,.36,.1),vec3(1.,.93,.82),smoothstep(0.,.35,sd.y))*smoothstep(-.06,.06,sd.y);
+  vec3 lc = sd.y>-.04 ? sunc : vec3(.3,.38,.6)*.38*smoothstep(0.,.2,-sd.y);
+  vec3 amb=skyc(vec3(0.,1.,0.),sd,false)+vec3(.008,.012,.025);
+
+  vec3 bg=skyc(rd,sd,true);
+  vec4 cl=clouds(ro,rd,lc,amb); bg=mix(bg,cl.rgb,cl.a);
+
+  float tt=march(ro,rd);
+  float tw= rd.y<0. ? (uSea-ro.y)/rd.y : 1e5;
+  vec3 col=bg; float dist=-1.;
+
+  if(tw<tt && tw<6000.){
+    vec3 p=ro+rd*tw; dist=tw;
+    vec2 wp=p.xz*.06;
+    vec3 n1=noised(wp+uTime*vec2(.35,.22)), n2=noised(M*wp*2.3-uTime*vec2(.28,.45));
+    vec2 g=(n1.yz+n2.yz*.6)*.09/(1.+tw*.006);
+    vec3 n=normalize(vec3(-g.x,1.,-g.y));
+    float dep=uSea-terr(p.xz,6);
+    vec3 wb=mix(vec3(.04,.3,.28),vec3(.004,.035,.075),1.-exp(-max(dep,0.)*.05));
+    wb*=lc*max(ld.y,0.)*1.3+amb*.9;
+    vec3 rf=reflect(rd,n); rf.y=abs(rf.y);
+    vec3 rc=skyc(rf,sd,true); vec4 cc=clouds(p,rf,lc,amb); rc=mix(rc,cc.rgb,cc.a);
+    float fr=.02+.98*pow(1.-max(dot(n,-rd),0.),5.);
+    col=mix(wb,rc,fr);
+    col+=lc*pow(max(dot(rf,ld),0.),350.)*5.;
+    float foam=smoothstep(2.2,0.,dep)*(.55+.45*sin(dep*4.-uTime*2.2+n1.x*7.));
+    col=mix(col,(lc*max(ld.y,0.)+amb)*.95,clamp(foam,0.,1.)*.7);
+  } else if(tt<5000.){
+    vec3 p=ro+rd*tt; dist=tt;
+    vec3 n=nrm(p,tt);
+    float r=noised(p.xz*.045).x, r2=noised(p.xz*.4).x;
+    float hh=p.y-uSea;
+    vec3 m=mix(vec3(.2,.17,.15),vec3(.4,.34,.28),r*.7+r2*.3);
+    float gr=smoothstep(.72,.86,n.y)*smoothstep(120.,55.,hh+r*35.);
+    m=mix(m,mix(vec3(.09,.17,.04),vec3(.24,.29,.09),r*.6+r2*.4),gr);
+    float sa=smoothstep(.55,.8,n.y)*smoothstep(4.5,1.5,hh+r*2.5);
+    m=mix(m,vec3(.62,.54,.38),sa);
+    float sn=smoothstep(.5,.72,n.y+.12*r)*smoothstep(135.,175.,hh+r*45.);
+    m=mix(m,vec3(.92,.95,1.),sn);
+    float sh=shadow(p+n*.6,ld);
+    float dif=max(dot(n,ld),0.)*sh;
+    float bnc=max(dot(n,normalize(vec3(-ld.x,0.,-ld.z))),0.);
+    col=m*(lc*dif*2.4+amb*(.5+.5*n.y)*1.15+lc*bnc*.08);
+    col+=lc*pow(max(dot(reflect(rd,n),ld),0.),24.)*sn*sh*.5;
+  }
+  if(dist>0.){
+    vec3 fc=skyc(normalize(vec3(rd.x,.04,rd.z)),sd,false);
+    fc+=lc*pow(max(dot(rd,ld),0.),8.)*.45;
+    float f=1.-exp(-dist*.00043);
+    f=max(f, (1.-exp(-dist*.004))*exp(-max(ro.y+rd.y*dist-uSea,0.)*.05)*.35);
+    col=mix(col,fc,clamp(f,0.,1.));
+  }
+  col*=1.08;
+  col=(col*(2.51*col+.03))/(col*(2.43*col+.59)+.14);
+  col=pow(clamp(col,0.,1.),vec3(1./2.2));
+  vec2 q=gl_FragCoord.xy/uRes;
+  col*=.55+.45*pow(16.*q.x*q.y*(1.-q.x)*(1.-q.y),.18);
+  col+=(hash(gl_FragCoord.xy+fract(uTime))-.5)/180.;
+  gl_FragColor=vec4(col,1.);
+}`;
+
+const PROBE = COMMON + `
+void main(){
+  float i=floor(gl_FragCoord.x);
+  vec2 q=uP+uDir*i*28.;
+  float h=max(terr(q,8),uSea);
+  float v=clamp(h/600.,0.,1.)*255.;
+  gl_FragColor=vec4(floor(v)/255.,fract(v),0.,1.);
+}`;
+
+const VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+function shader(type, src){
+  const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function program(fs){
+  const p=gl.createProgram();
+  gl.attachShader(p,shader(gl.VERTEX_SHADER,VERT));
+  gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fs));
+  gl.bindAttribLocation(p,0,'a'); gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u={}; for(const n of ['uRes','uTime','uCam','uRot','uSun','uSea','uSeed','uP','uDir']) u[n]=gl.getUniformLocation(p,n);
+  return {p,u};
+}
+let main, probe;
+try { main=program(FRAG); probe=program(PROBE); }
+catch(e){ $('load').textContent='A placa de vídeo recusou o shader deste mundo.'; console.error(e); throw e; }
+
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+
+const PN=8, ptex=gl.createTexture(), pfb=gl.createFramebuffer(), pbuf=new Uint8Array(PN*4);
+gl.bindTexture(gl.TEXTURE_2D,ptex);
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,PN,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+gl.bindFramebuffer(gl.FRAMEBUFFER,pfb);
+gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,ptex,0);
+gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+
+// ---------- estado ----------
+const S = {seed:[37.2,11.8], hour:17, sea:92, speed:45, auto:true, x:0, z:0, heading:.6, flown:0};
+let camY=160, look=[0,0], roll=0, drag=null, keys={}, scale=Math.min(1,1/ (devicePixelRatio>1?1.4:1)), ft=1/60, fpsS=60, last=performance.now(), t0=last, shown=false;
+
+function resize(){
+  const w=Math.max(160,Math.round(innerWidth*scale)), h=Math.max(90,Math.round(innerHeight*scale));
+  if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; }
+}
+addEventListener('resize',resize); resize();
+
+const fmtH = h => { const m=Math.floor((h%24)*60); return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); };
+function syncUI(){
+  $('hour').value=S.hour; $('hourO').textContent=fmtH(S.hour); $('clock').textContent=fmtH(S.hour);
+  $('sea').value=S.sea; $('seaO').textContent=S.sea+' m';
+  $('spd').value=S.speed; $('spdO').textContent=S.speed;
+  $('cyc').setAttribute('aria-pressed',S.auto);
+}
+
+// ---------- controles ----------
+$('hour').addEventListener('input',e=>{S.hour=+e.target.value; syncUI();});
+$('sea').addEventListener('input',e=>{S.sea=+e.target.value; syncUI();});
+$('spd').addEventListener('input',e=>{S.speed=+e.target.value; syncUI();});
+$('cyc').addEventListener('click',()=>{S.auto=!S.auto; syncUI();});
+$('seed').addEventListener('click',()=>{ S.seed=[Math.random()*90+5,Math.random()*90+5]; camY=400; });
+$('fs').addEventListener('click',()=>{ const d=document; (d.fullscreenElement? d.exitFullscreen(): d.documentElement.requestFullscreen()).catch(()=>{}); });
+cv.addEventListener('pointerdown',e=>{ drag={x:e.clientX,y:e.clientY}; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove',e=>{
+  if(!drag) return;
+  look[0]+= (e.clientX-drag.x)*.0045; look[1]=Math.max(-.9,Math.min(.75,look[1]-(e.clientY-drag.y)*.0045));
+  drag={x:e.clientX,y:e.clientY};
+});
+const end=()=>{drag=null;}; cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
+const K={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',ShiftLeft:'b',ShiftRight:'b'};
+addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'&&e.code.startsWith('Arrow')) return; if(K[e.code]){keys[K[e.code]]=1; if(e.code.startsWith('Arrow')) e.preventDefault();} });
+addEventListener('keyup',e=>{ if(K[e.code]) keys[K[e.code]]=0; });
+addEventListener('blur',()=>keys={});
+
+// ---------- som generativo ----------
+let ac=null, filt, bellBus, nextChord=0, nextBell=0, ci=0, timer=null;
+const mtof=m=>440*2**((m-69)/12);
+const CH=[[38,50,57,62,66,69],[35,47,54,59,62,66],[31,43,50,55,59,64],[33,45,52,57,61,64]];
+const SC=[74,76,78,81,83,86,88,90,93];
+function impulse(sec){
+  const n=ac.sampleRate*sec, b=ac.createBuffer(2,n,ac.sampleRate);
+  for(let c=0;c<2;c++){ const d=b.getChannelData(c); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n)**3; }
+  return b;
+}
+function pad(notes,t,dur){
+  notes.forEach((m,i)=>{ for(const det of [-7,7]){
+    const o=ac.createOscillator(), g=ac.createGain(), v=i===0?.05:.022;
+    o.type=i===0?'sine':'sawtooth'; o.frequency.value=mtof(m); o.detune.value=i===0?0:det;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+3); g.gain.setValueAtTime(v,t+dur-.5); g.gain.linearRampToValueAtTime(0,t+dur+3.5);
+    o.connect(g); g.connect(filt); o.start(t); o.stop(t+dur+3.6);
+  }});
+}
+function bell(m,t,v){
+  const f=mtof(m), o=ac.createOscillator(), md=ac.createOscillator(), mg=ac.createGain(), g=ac.createGain(), pan=ac.createStereoPanner();
+  md.frequency.value=f*3.5; mg.gain.setValueAtTime(f*.9,t); mg.gain.exponentialRampToValueAtTime(1,t+2.5);
+  o.frequency.value=f; md.connect(mg); mg.connect(o.frequency);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+.008); g.gain.exponentialRampToValueAtTime(.0001,t+4.5);
+  pan.pan.value=Math.random()*1.4-.7;
+  o.connect(g); g.connect(pan); pan.connect(bellBus); o.start(t); md.start(t); o.stop(t+4.6); md.stop(t+4.6);
+}
+function daylight(){ const a=(S.hour-6)/24*Math.PI*2; return Math.max(0,Math.min(1,(Math.sin(a)+.12)/.37)); }
+function sched(){
+  const now=ac.currentTime, day=daylight();
+  filt.frequency.setTargetAtTime(280+2600*day,now,1.5);
+  while(nextChord<now+1){ pad(CH[ci%4],nextChord,8); nextChord+=8; ci++; }
+  while(nextBell<now+1){
+    if(Math.random()<.3+.5*(1-day)) bell(SC[Math.floor(Math.random()*SC.length)]-(Math.random()<.3?12:0),nextBell,.03+Math.random()*.05);
+    nextBell+=[.5,.75,1,1,1.5,2][Math.floor(Math.random()*6)];
+  }
+}
+$('snd').addEventListener('click',async()=>{
+  const b=$('snd');
+  try{
+    if(!ac){
+      ac=new AudioContext();
+      const master=ac.createGain(), rev=ac.createConvolver(), wet=ac.createGain(), comp=ac.createDynamicsCompressor();
+      master.gain.setValueAtTime(0,ac.currentTime); master.gain.linearRampToValueAtTime(.8,ac.currentTime+4);
+      filt=ac.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value=1200; filt.Q.value=.7;
+      bellBus=ac.createGain(); rev.buffer=impulse(5); wet.gain.value=.8;
+      filt.connect(master); filt.connect(rev); bellBus.connect(master); bellBus.connect(rev); rev.connect(wet); wet.connect(master);
+      master.connect(comp); comp.connect(ac.destination);
+      nextChord=nextBell=ac.currentTime+.1; sched(); timer=setInterval(sched,250);
+    } else if(ac.state==='running'){ await ac.suspend(); b.setAttribute('aria-pressed','false'); b.textContent='Ligar som'; return; }
+    await ac.resume(); b.setAttribute('aria-pressed','true'); b.textContent='Som ligado';
+  }catch(e){ b.textContent='Som indisponível'; b.disabled=true; }
+});
+
+// ---------- laço ----------
+function frame(now){
+  const dt=Math.min((now-last)/1000,.1); last=now;
+  ft=ft*.92+dt*.08; fpsS=1/ft;
+  if(now-t0>1500){
+    if(ft>1/38 && scale>.32){ scale=Math.max(.32,scale-.03); resize(); }
+    else if(ft<1/56 && scale<1){ scale=Math.min(1,scale+.01); resize(); }
+  }
+
+  const turn=(keys.d?1:0)-(keys.a?1:0);
+  if(S.auto) S.hour=(S.hour+dt*.1)%24;
+  S.heading+=turn*dt*.9+Math.sin(now*.00007)*dt*.04;
+  if(!drag){ const k=Math.min(1,dt*.7); S.heading+=look[0]*k; look[0]-=look[0]*k; look[1]-=look[1]*Math.min(1,dt*.5); }
+  roll+=((-turn*.22)-roll)*Math.min(1,dt*3);
+  const sp=S.speed*(keys.b?3:1)*(keys.w?1.7:1)*(keys.s?.4:1);
+  const dx=Math.sin(S.heading), dz=Math.cos(S.heading);
+  S.x+=dx*sp*dt; S.z+=dz*sp*dt; S.flown+=sp*dt;
+
+  // sonda: altura do terreno à frente, lida da própria placa de vídeo
+  const seed=S.seed;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,pfb); gl.viewport(0,0,PN,1);
+  gl.useProgram(probe.p);
+  gl.uniform2f(probe.u.uP,S.x,S.z); gl.uniform2f(probe.u.uDir,dx,dz);
+  gl.uniform1f(probe.u.uSea,S.sea); gl.uniform2f(probe.u.uSeed,seed[0],seed[1]);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.readPixels(0,0,PN,1,gl.RGBA,gl.UNSIGNED_BYTE,pbuf);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  let hmax=0, h0=0;
+  for(let i=0;i<PN;i++){ const h=(pbuf[i*4]+pbuf[i*4+1]/255)/255*600; if(i===0)h0=h; hmax=Math.max(hmax,h); }
+  camY+=((hmax+32)-camY)*Math.min(1,dt*1.4);
+  camY=Math.max(camY,h0+10);
+
+  // câmera
+  const yaw=S.heading+look[0], pit=-.1+look[1];
+  const f=[Math.sin(yaw)*Math.cos(pit),Math.sin(pit),Math.cos(yaw)*Math.cos(pit)];
+  let r=[f[2],0,-f[0]]; const rl=Math.hypot(r[0],r[2]); r=[r[0]/rl,0,r[2]/rl];
+  let u=[f[1]*r[2]-f[2]*r[1], f[2]*r[0]-f[0]*r[2], f[0]*r[1]-f[1]*r[0]];
+  const cr=Math.cos(roll), sr=Math.sin(roll);
+  const R=r.map((v,i)=>v*cr+u[i]*sr), U=u.map((v,i)=>u[i]*cr-r[i]*sr);
+  const a=(S.hour-6)/24*Math.PI*2;
+
+  gl.viewport(0,0,cv.width,cv.height);
+  gl.useProgram(main.p);
+  gl.uniform2f(main.u.uRes,cv.width,cv.height);
+  gl.uniform1f(main.u.uTime,(now/1000)%3600);
+  gl.uniform3f(main.u.uCam,S.x,camY,S.z);
+  gl.uniformMatrix3fv(main.u.uRot,false,new Float32Array([...R,...U,...f]));
+  gl.uniform3f(main.u.uSun,Math.cos(a)*.75,Math.sin(a),.55);
+  gl.uniform1f(main.u.uSea,S.sea);
+  gl.uniform2f(main.u.uSeed,seed[0],seed[1]);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+
+  if(!shown){ shown=true; $('load').classList.add('gone'); }
+  if((now|0)%6===0 || !frame.n || now-frame.n>250){
+    frame.n=now;
+    $('clock').textContent=fmtH(S.hour);
+    if(S.auto){ $('hour').value=S.hour; $('hourO').textContent=fmtH(S.hour); }
+    $('alt').textContent=Math.round(camY-S.sea)+' m acima do mar';
+    $('dist').textContent=(S.flown/1000).toLocaleString('pt-BR',{maximumFractionDigits:1,minimumFractionDigits:1})+' km voados';
+    $('fps').textContent=Math.round(fpsS)+' fps · '+Math.round(scale*100)+'% de resolução';
+  }
+  requestAnimationFrame(frame);
+}
+
+function start(d){
+  if(d && d.seed) Object.assign(S,d);
+  syncUI();
+  requestAnimationFrame(t=>{ last=t; t0=t; frame(t); });
+}
+window.claude?.hot?.snapshot?.(()=>({...S}));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
